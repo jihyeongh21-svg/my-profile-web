@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="하지형의 포트폴리오 웹사이트">
+  <title>하지형 | 포트폴리오</title>
+  <!-- 첫 화면이 그려지기 전에 테마를 정해 색상 깜빡임을 막는다. -->
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) {}
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var theme = saved === 'light' || saved === 'dark' ? saved : (prefersDark ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <header class="header" id="header">
+    <nav class="nav container" aria-label="주 메뉴">
+      <a class="nav__logo" href="#hero">하지형</a>
+
+      <ul class="nav__menu" id="nav-menu">
+        <li><a class="nav__link" href="#about">About</a></li>
+        <li><a class="nav__link" href="#skills">Skills</a></li>
+        <li><a class="nav__link" href="#projects">Projects</a></li>
+        <li><a class="nav__link" href="#contact">Contact</a></li>
+      </ul>
+
+      <div class="nav__actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="다크 모드" aria-pressed="false">
+          <span id="theme-icon" aria-hidden="true">🌙</span>
+        </button>
+        <button class="icon-button nav__toggle" id="menu-toggle" type="button"
+                aria-label="메뉴 열기" aria-controls="nav-menu" aria-expanded="false">
+          <span class="hamburger" aria-hidden="true"></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <div class="container reveal">
+        <p class="hero__eyebrow">안녕하세요</p>
+        <h1 class="hero__title" id="hero-title">웹을 배우며 만드는<br><span class="accent">하지형</span>입니다</h1>
+        <p class="hero__text">사용자 이벤트가 상태를 바꾸고, 상태가 화면을 바꾸는 흐름을 직접 구현하며 공부합니다.</p>
+        <div class="hero__actions">
+          <a class="button" href="#projects">프로젝트 보기</a>
+          <a class="button button--outline" href="#contact">문의하기</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="container reveal">
+        <h2 class="section__title" id="about-title">About</h2>
+        <div class="about">
+          <article class="card">
+            <h3>소개</h3>
+            <p>외부 라이브러리 없이 HTML, CSS, JavaScript만으로 웹 페이지를 만들며 기본기를 다지고 있습니다.</p>
+          </article>
+          <article class="card">
+            <h3>목표</h3>
+            <p>"사용자 이벤트 → 상태 변경 → 화면 업데이트" 흐름을 스스로 설명하고 구현할 수 있는 개발자가 되는 것입니다.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="skills" aria-labelledby="skills-title">
+      <div class="container reveal">
+        <h2 class="section__title" id="skills-title">Skills</h2>
+        <ul class="skills">
+          <li class="card">
+            <h3>HTML5</h3>
+            <p>시맨틱 마크업</p>
+          </li>
+          <li class="card">
+            <h3>CSS3</h3>
+            <p>CSS 변수, Flexbox, Grid, 미디어 쿼리</p>
+          </li>
+          <li class="card">
+            <h3>JavaScript</h3>
+            <p>DOM, Fetch API, async/await, Intersection Observer, localStorage</p>
+          </li>
+          <li class="card">
+            <h3>Tools</h3>
+            <p>Git, GitHub REST API, GitHub Pages</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="projects" aria-labelledby="projects-title">
+      <div class="container reveal">
+        <h2 class="section__title" id="projects-title">Projects</h2>
+        <p class="section__lead">최근 업데이트한 GitHub 공개 저장소를 최대 6개 보여줍니다.</p>
+        <!-- js/main.js의 renderProjects()가 상태에 따라 내용을 바꾼다. -->
+        <p class="visually-hidden" id="projects-announcer" role="status"></p>
+        <div id="projects-view">
+          <noscript>
+            <p>프로젝트 목록을 보려면 JavaScript가 필요합니다.
+              <a href="https://github.com/jihyeongh21-svg">GitHub에서 보기</a></p>
+          </noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="contact" aria-labelledby="contact-title">
+      <div class="container container--narrow reveal">
+        <h2 class="section__title" id="contact-title">Contact</h2>
+        <form class="form" id="contact-form" novalidate>
+          <div class="form__field">
+            <label for="name">이름</label>
+            <input id="name" name="name" type="text" autocomplete="name" required aria-describedby="name-error">
+            <p class="form__error" id="name-error"></p>
+          </div>
+          <div class="form__field">
+            <label for="email">이메일</label>
+            <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
+            <p class="form__error" id="email-error"></p>
+          </div>
+          <div class="form__field">
+            <label for="message">메시지</label>
+            <textarea id="message" name="message" rows="5" required aria-describedby="message-error"></textarea>
+            <p class="form__error" id="message-error"></p>
+          </div>
+          <button class="button" type="submit">보내기</button>
+          <p class="form__success" id="form-success" role="status"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>© 2026 하지형</p>
+      <a href="https://github.com/jihyeongh21-svg" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </footer>
+
+  <button class="scroll-top" id="scroll-top" type="button" aria-label="맨 위로 이동">↑</button>
+</body>
+</html>
