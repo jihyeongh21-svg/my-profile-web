@@ -41,6 +41,12 @@
 └── README.md
 ```
 
+| 파일 | 역할 |
+|---|---|
+| `index.html` | 페이지 구조와 내용, 첫 화면 전에 테마를 정하는 스크립트 |
+| `css/styles.css` | `:root` 변수, 레이아웃, 다크 모드, 반응형 |
+| `js/app.js` | 상태, 이벤트 처리, 렌더링, 폼 검증, API 요청 |
+
 | 태그 | 역할 |
 |---|---|
 | `header` / `nav` | 로고, 섹션 이동 메뉴, 테마·햄버거 버튼 |
@@ -55,6 +61,23 @@
 이벤트 핸들러는 상태를 바꾼 뒤 render 함수를 부르고, render 함수는 상태를 읽어 화면을 고칩니다.
 (스크롤 위치는 브라우저의 `window.scrollY`가 이미 가지고 있어 `state`에 복사하지 않고, 스크롤 애니메이션은 Intersection Observer가 클래스를 한 번 붙입니다.)
 
+```js
+themeToggle.addEventListener('click', () => {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark'; // 1. 상태 변경
+  // (localStorage 저장 생략)
+  renderTheme();                                           // 2. 렌더 호출
+});
+
+function renderTheme() {                                   // 3. 상태를 읽어 DOM 갱신
+  const isDark = state.theme === 'dark';
+  document.documentElement.classList.toggle('dark', isDark);
+  themeIcon.textContent = isDark ? '☀️' : '🌙';
+  themeToggle.setAttribute('aria-pressed', String(isDark));
+}
+```
+
+바뀐 상태에 해당하는 render 함수만 호출하므로, 테마를 바꿔도 프로젝트 목록을 다시 그리지 않습니다.
+
 | state 항목 | 담당 | 바꾸는 이벤트 | 렌더 함수 → 화면 변화 |
 |---|---|---|---|
 | `theme` | light / dark | 테마 버튼 클릭 | `renderTheme` → 색상, 아이콘, `aria-pressed` |
@@ -65,8 +88,9 @@
 ## 테마 초기화와 전환
 
 1. `index.html`의 `head` 스크립트가 화면을 그리기 전에 테마를 정합니다. 저장한 값이 있으면 그 값을, 없으면 운영체제의 다크 모드 설정을 따릅니다. 늦게 정하면 색이 깜빡이기 때문입니다.
-2. `app.js`는 `<html data-theme>` 값을 읽어 `state.theme`에 넣고, `renderTheme()`으로 버튼 모양을 맞춥니다.
+2. `app.js`는 `<html>`에 `dark` 클래스가 있는지 읽어 `state.theme`에 넣고, `renderTheme()`으로 버튼 모양을 맞춥니다.
 3. 버튼을 누르면 `state.theme`을 뒤집고 `localStorage`에 저장한 뒤 다시 렌더링합니다. 저장이 막힌 환경에서도 전환은 동작합니다.
+4. `renderTheme()`은 `classList.toggle`로 `<html>`의 `dark` 클래스를 켜고 끕니다. CSS는 `:root.dark`에서 색상 변수만 바꿉니다.
 
 ## 햄버거 메뉴, 스크롤, 맨 위로 버튼
 
@@ -81,6 +105,10 @@
 움직임 줄이기 설정을 켠 사용자에게는 부드러운 스크롤을 쓰지 않습니다.
 스크롤 애니메이션은 요소가 20% 보이면(threshold 0.2) 한 번만 실행합니다.
 
+| 메뉴 열림 | 스크롤 후 | 폼 에러 |
+|---|---|---|
+| ![햄버거 메뉴가 열린 화면](images/action-menu.png) | ![헤더 배경과 맨 위로 버튼이 보이는 화면](images/action-scroll.png) | ![폼 에러 메시지 화면](images/action-form.png) |
+
 ## 이벤트 등록 방식
 
 **`addEventListener`를 쓰는 이유**: HTML의 `onclick` 속성과 달리 HTML과 JavaScript가 분리되고, 같은 대상에 여러 리스너를 붙일 수 있으며(`document`의 `keydown`·`click` 등), `passive` 같은 옵션을 지정할 수 있습니다.
@@ -90,6 +118,7 @@
 - 문의 폼: `input`, `focusout`, `submit`을 `form`에만 등록합니다. 필드가 늘어도 리스너를 추가하지 않고, `validators`에 규칙만 더하면 됩니다. `focus` 대신 `focusout`을 쓰는 것은 `focusout`이 부모로 전파되기 때문입니다.
 - 메뉴 바깥 클릭: `document`에서 받아 `header` 안인지 확인합니다.
 - 메뉴 링크는 개수가 고정되어 있어 링크마다 직접 등록합니다.
+- 유지보수 사례: 테마 버튼의 동작을 바꿀 때는 `app.js`의 리스너만 고치며, `index.html`은 손대지 않습니다.
 
 **중복 등록 제어**
 
@@ -107,18 +136,19 @@
 
 - 앞뒤 공백을 뺀 값으로 검사합니다.
 - 값을 입력하고 필드를 벗어나면 처음 검사하고, 그 뒤에는 입력할 때마다 다시 검사합니다. 빈 필드는 제출할 때 검사합니다.
+- 에러 문구는 입력 중에 바로 갱신됩니다. 예를 들어 이메일을 고쳐 형식이 맞는 순간 에러가 사라집니다.
 - 제출에 실패하면 첫 번째 에러 필드로 포커스를 옮깁니다.
 - 유효성 검사까지만 하며, 메시지를 실제로 전송하지 않습니다.
 
 ## Projects: 비동기 요청
 
-`loadProjects()`의 흐름입니다.
+`loadProjects()`의 흐름입니다. 요청은 `try`에서 보내고 `await`로 응답을 기다립니다. 성공은 `success`나 `empty`로, HTTP 실패와 예외(`catch`)는 `error`로 모이며, `finally`에서 타이머를 정리합니다.
 
 1. 상태를 `loading`으로 바꿉니다.
 2. `fetch`로 저장소를 요청합니다. 10초가 지나면 `AbortController`로 중단합니다.
 3. HTTP 응답이 실패면 상태 코드에 맞는 메시지로 `error`가 됩니다.
 4. 성공하면 데이터를 **선별**합니다. `filter`로 포크를 제외하고 `slice`로 최대 6개를 남깁니다.
-5. 남은 것이 있으면 `success`, 없으면 `empty`가 됩니다. `success`에서는 `map`으로 저장소 데이터를 **카드 요소로 변환**합니다.
+5. 남은 것이 있으면 `success`, 없으면 `empty`가 됩니다. `success`에서는 `map`으로 저장소 데이터를 **카드 요소로 변환**합니다. 저장소 하나가 `createProjectCard`를 거쳐 `li.card` 하나(이름 링크, 설명, 언어·별·날짜)가 되고, 이 카드들을 `ul.projects`에 붙입니다.
 6. 네트워크 오류, 시간 초과처럼 예외가 나면 `catch`에서 `error`가 됩니다.
 
 | 상태 | 전환 기준 | 화면 |
@@ -127,6 +157,16 @@
 | `success` | 응답 성공, 포크가 아닌 저장소 1개 이상 | 프로젝트 카드 |
 | `empty` | 응답 성공, 포크가 아닌 저장소 0개 (정상 결과) | 안내 문구, 재시도 버튼 없음 |
 | `error` | HTTP 실패 또는 예외 (결과를 알 수 없음) | 에러 메시지와 "다시 시도" 버튼 |
+
+| 로딩 | 성공 |
+|---|---|
+| ![로딩 상태](images/state-loading.png) | ![성공 상태](images/state-success.png) |
+
+| 빈 상태 | 에러 (호출 제한 초과) |
+|---|---|
+| ![빈 상태](images/state-empty.png) | ![에러 상태](images/state-error.png) |
+
+상태별 캡처는 GitHub API 응답을 모의(mock)해 만들었으며, 저장소 이름은 예시입니다.
 
 | 에러 원인 | 메시지 |
 |---|---|
@@ -141,6 +181,7 @@ GitHub API는 인증 없이 호출하면 시간당 60회로 제한됩니다.
 
 기본 스타일은 모바일용이고, 화면이 넓어질 때 `min-width` 미디어 쿼리로 확장합니다(모바일 퍼스트).
 좁은 화면은 한 줄 배치만으로 동작해 기본값이 단순해지고, 모바일 기기는 덮어쓰는 규칙 없이 기본 스타일을 그대로 씁니다.
+성능 면에서도 모바일 기기가 적용했다가 다시 덮어쓰는 스타일 계산이 줄어듭니다(이 규모의 페이지에서는 차이가 작습니다).
 `<meta name="viewport">`가 있어야 모바일에서 기기 너비를 기준으로 적용됩니다.
 
 | 너비 | 메뉴 | About | Skills | Projects |
@@ -149,12 +190,22 @@ GitHub API는 인증 없이 호출하면 시간당 60회로 제한됩니다.
 | 768px 이상 | 가로 메뉴 | 2열 | 2열 | 2열 |
 | 1024px 이상 | 가로 메뉴 | 2열 | 4열 | 3열 |
 
+예를 들어 360px(휴대전화)에서는 햄버거 메뉴에 카드 1열, 768px(태블릿)에서는 가로 메뉴에 2열, 1280px(노트북)에서는 Skills 4열과 Projects 3열이 됩니다. 기준은 기기의 물리 해상도가 아니라 CSS 픽셀 너비입니다.
+
 **Flexbox와 Grid 선택 기준**
 
 - Flexbox: 한 방향(1차원) 정렬. 내비게이션, 버튼 묶음, 폼, 카드 내부.
 - Grid: 열을 맞추는 격자 배치. About, Skills, Projects 카드 목록.
+- 차이 사례: 버튼 묶음은 Flexbox의 `flex-wrap`으로 내용 너비에 맞춰 줄을 바꾸고, 프로젝트 카드는 Grid로 개수와 상관없이 같은 너비의 열을 유지합니다.
 
 색상, 글꼴, 글자 크기 등 반복해서 쓰는 값은 `styles.css`의 `:root` 변수로 관리합니다. 다크 모드는 색상 변수만 바꿉니다.
+
+| 변수 | 사용 위치 |
+|---|---|
+| `--font-family` | `body` (버튼·입력창은 `font: inherit`으로 상속) |
+| `--font-size-sm` | 프로젝트 카드 정보, 폼 에러 메시지 |
+| `--font-weight-semibold` | 메뉴 링크, 폼 라벨, 성공 메시지 |
+| `--color-primary` | 링크, 버튼, 포커스 테두리, 맨 위로 버튼 |
 
 ## 실행 방법
 

@@ -31,7 +31,7 @@
   color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+:root.dark {
   --color-bg: #12141a;
   --color-bg-alt: #181b23;
   --color-surface: #1f232d;

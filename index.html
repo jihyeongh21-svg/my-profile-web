@@ -12,7 +12,7 @@
       try { saved = localStorage.getItem('theme'); } catch (e) {}
       var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       var theme = saved === 'light' || saved === 'dark' ? saved : (prefersDark ? 'dark' : 'light');
-      document.documentElement.dataset.theme = theme;
+      document.documentElement.classList.toggle('dark', theme === 'dark');
     })();
   </script>
   <link rel="stylesheet" href="css/styles.css">

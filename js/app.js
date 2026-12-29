@@ -14,7 +14,7 @@ const REQUEST_TIMEOUT_MS = 10000;
 
 // ===== 상태 =====
 const state = {
-  theme: document.documentElement.dataset.theme,
+  theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
   menuOpen: false,
   projects: { status: 'loading', items: [], errorMessage: '' }, // loading | success | error | empty
   form: { touched: {}, errors: {}, submitted: false },
@@ -45,7 +45,7 @@ function createElement(tag, className, text) {
 // ===== 1. 다크 모드 =====
 function renderTheme() {
   const isDark = state.theme === 'dark';
-  document.documentElement.dataset.theme = state.theme;
+  document.documentElement.classList.toggle('dark', isDark);
   themeIcon.textContent = isDark ? '☀️' : '🌙';
   themeToggle.setAttribute('aria-pressed', String(isDark));
 }
