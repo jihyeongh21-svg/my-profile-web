@@ -5,7 +5,7 @@
 
 ## 배포 URL
 
-`https://jihyeongh21-svg.github.io/my-profile-web/` (GitHub Pages 설정 후 접속 가능)
+`https://jihyeongh21-svg.github.io/my-profile-web/` (GitHub Pages)
 
 ## 사용 기술
 
@@ -43,6 +43,7 @@
 
 | 파일 | 역할 |
 |---|---|
+| `images/` | 프로필 이미지, 스크린샷 |
 | `index.html` | 페이지 구조와 내용, 첫 화면 전에 테마를 정하는 스크립트 |
 | `css/styles.css` | `:root` 변수, 레이아웃, 다크 모드, 반응형 |
 | `js/app.js` | 상태, 이벤트 처리, 렌더링, 폼 검증, API 요청 |
@@ -70,6 +71,7 @@ themeToggle.addEventListener('click', () => {
 
 function renderTheme() {                                   // 3. 상태를 읽어 DOM 갱신
   const isDark = state.theme === 'dark';
+  document.documentElement.dataset.theme = state.theme;
   document.documentElement.classList.toggle('dark', isDark);
   themeIcon.textContent = isDark ? '☀️' : '🌙';
   themeToggle.setAttribute('aria-pressed', String(isDark));
@@ -88,15 +90,15 @@ function renderTheme() {                                   // 3. 상태를 읽�
 ## 테마 초기화와 전환
 
 1. `index.html`의 `head` 스크립트가 화면을 그리기 전에 테마를 정합니다. 저장한 값이 있으면 그 값을, 없으면 운영체제의 다크 모드 설정을 따릅니다. 늦게 정하면 색이 깜빡이기 때문입니다.
-2. `app.js`는 `<html>`에 `dark` 클래스가 있는지 읽어 `state.theme`에 넣고, `renderTheme()`으로 버튼 모양을 맞춥니다.
+2. `app.js`는 `<html data-theme>` 값을 읽어 `state.theme`에 넣고, `renderTheme()`으로 버튼 모양을 맞춥니다.
 3. 버튼을 누르면 `state.theme`을 뒤집고 `localStorage`에 저장한 뒤 다시 렌더링합니다. 저장이 막힌 환경에서도 전환은 동작합니다.
-4. `renderTheme()`은 `classList.toggle`로 `<html>`의 `dark` 클래스를 켜고 끕니다. CSS는 `:root.dark`에서 색상 변수만 바꿉니다.
+4. `renderTheme()`은 `<html>`의 `data-theme` 속성을 바꾸고 `classList.toggle`로 `dark` 클래스도 함께 켜고 끕니다. CSS는 `:root[data-theme="dark"]`에서 색상 변수만 바꿉니다.
 
 ## 햄버거 메뉴, 스크롤, 맨 위로 버튼
 
 | 동작 | 흐름 |
 |---|---|
-| 햄버거 | 클릭 → `menuOpen` 반전 → `renderMenu` |
+| 햄버거 | 클릭 → `menuOpen` 반전 → `renderMenu`가 `classList.toggle('active')` |
 | 메뉴 링크 | 클릭 → 메뉴 닫기 → 해당 섹션으로 포커스 이동, 부드러운 스크롤 |
 | 스크롤 | 60px 이상이면 헤더에 배경, 300px 이상이면 맨 위로 버튼 표시 |
 | 맨 위로 | 클릭 → 맨 위로 스크롤 → 스크롤 이벤트가 헤더와 버튼을 원래대로 |
@@ -148,7 +150,7 @@ function renderTheme() {                                   // 3. 상태를 읽�
 2. `fetch`로 저장소를 요청합니다. 10초가 지나면 `AbortController`로 중단합니다.
 3. HTTP 응답이 실패면 상태 코드에 맞는 메시지로 `error`가 됩니다.
 4. 성공하면 데이터를 **선별**합니다. `filter`로 포크를 제외하고 `slice`로 최대 6개를 남깁니다.
-5. 남은 것이 있으면 `success`, 없으면 `empty`가 됩니다. `success`에서는 `map`으로 저장소 데이터를 **카드 요소로 변환**합니다. 저장소 하나가 `createProjectCard`를 거쳐 `li.card` 하나(이름 링크, 설명, 언어·별·날짜)가 되고, 이 카드들을 `ul.projects`에 붙입니다.
+5. 남은 것이 있으면 `success`, 없으면 `empty`가 됩니다. `success`에서는 `map`으로 저장소 데이터를 **카드 요소로 변환**합니다. `createProjectCard`가 저장소 하나를 템플릿 리터럴로 만든 `li.card` HTML(이름 링크, 설명, 언어·별·날짜)로 바꾸고, `join`으로 이어 `ul.projects`의 `innerHTML`에 넣습니다. 외부 데이터는 `escapeHtml`을 거쳐 태그로 해석되지 않게 합니다.
 6. 네트워크 오류, 시간 초과처럼 예외가 나면 `catch`에서 `error`가 됩니다.
 
 | 상태 | 전환 기준 | 화면 |
@@ -190,6 +192,8 @@ GitHub API는 인증 없이 호출하면 시간당 60회로 제한됩니다.
 | 768px 이상 | 가로 메뉴 | 2열 | 2열 | 2열 |
 | 1024px 이상 | 가로 메뉴 | 2열 | 4열 | 3열 |
 
+Projects는 `repeat(auto-fit, minmax(min(100%, 280px), 1fr))`로 카드 최소 너비 280px를 지키며 열 수를 자동으로 정합니다. 위 표의 Projects 열 수는 그 결과입니다.
+
 예를 들어 360px(휴대전화)에서는 햄버거 메뉴에 카드 1열, 768px(태블릿)에서는 가로 메뉴에 2열, 1280px(노트북)에서는 Skills 4열과 Projects 3열이 됩니다. 기준은 기기의 물리 해상도가 아니라 CSS 픽셀 너비입니다.
 
 **Flexbox와 Grid 선택 기준**
@@ -198,14 +202,23 @@ GitHub API는 인증 없이 호출하면 시간당 60회로 제한됩니다.
 - Grid: 열을 맞추는 격자 배치. About, Skills, Projects 카드 목록.
 - 차이 사례: 버튼 묶음은 Flexbox의 `flex-wrap`으로 내용 너비에 맞춰 줄을 바꾸고, 프로젝트 카드는 Grid로 개수와 상관없이 같은 너비의 열을 유지합니다.
 
-색상, 글꼴, 글자 크기 등 반복해서 쓰는 값은 `styles.css`의 `:root` 변수로 관리합니다. 다크 모드는 색상 변수만 바꿉니다.
+색상, 글꼴, 글자 크기, 간격 등 반복해서 쓰는 값은 `styles.css`의 `:root` 변수로 관리합니다. 다크 모드는 색상 변수만 바꿉니다.
 
 | 변수 | 사용 위치 |
 |---|---|
 | `--font-family` | `body` (버튼·입력창은 `font: inherit`으로 상속) |
 | `--font-size-sm` | 프로젝트 카드 정보, 폼 에러 메시지 |
 | `--font-weight-semibold` | 메뉴 링크, 폼 라벨, 성공 메시지 |
+| `--space-md` | 카드 격자 간격, 폼 필드 간격 |
 | `--color-primary` | 링크, 버튼, 포커스 테두리, 맨 위로 버튼 |
+
+## DOM 선택과 ES6+ 문법
+
+- 요소는 `querySelector`(`$` 함수)와 `querySelectorAll`로 선택하고, `addEventListener`로 이벤트를 연결합니다.
+- 화살표 함수: `$`, `escapeHtml`처럼 짧은 함수를 간결하게 씁니다.
+- 구조분해 할당: `const { name, language } = repo;`처럼 필요한 값만 이름을 붙여 꺼냅니다.
+- `filter`는 조건에 맞는 항목만 남기고, `map`은 각 항목을 다른 값(카드 HTML)으로 바꾸며, `forEach`는 결과 배열 없이 순회만 합니다.
+- `textContent`는 글자를 그대로 넣을 때, `innerHTML`은 카드 HTML을 만들어 넣을 때 씁니다.
 
 ## 실행 방법
 

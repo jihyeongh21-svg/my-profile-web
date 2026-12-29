@@ -14,7 +14,7 @@ const REQUEST_TIMEOUT_MS = 10000;
 
 // ===== 상태 =====
 const state = {
-  theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+  theme: document.documentElement.dataset.theme,
   menuOpen: false,
   projects: { status: 'loading', items: [], errorMessage: '' }, // loading | success | error | empty
   form: { touched: {}, errors: {}, submitted: false },
@@ -34,7 +34,7 @@ const projectsAnnouncer = $('#projects-announcer');
 const form = $('#contact-form');
 const formSuccess = $('#form-success');
 
-// 태그, 클래스, 글자를 받아 요소를 만든다. textContent만 써서 외부 데이터가 HTML로 해석되지 않게 한다.
+// 태그, 클래스, 글자를 받아 요소를 만든다.
 function createElement(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -45,6 +45,7 @@ function createElement(tag, className, text) {
 // ===== 1. 다크 모드 =====
 function renderTheme() {
   const isDark = state.theme === 'dark';
+  document.documentElement.dataset.theme = state.theme;
   document.documentElement.classList.toggle('dark', isDark);
   themeIcon.textContent = isDark ? '☀️' : '🌙';
   themeToggle.setAttribute('aria-pressed', String(isDark));
@@ -62,7 +63,7 @@ themeToggle.addEventListener('click', () => {
 
 // ===== 2. 햄버거 메뉴 =====
 function renderMenu() {
-  navMenu.classList.toggle('is-open', state.menuOpen);
+  navMenu.classList.toggle('active', state.menuOpen);
   header.classList.toggle('is-menu-open', state.menuOpen);
   menuToggle.setAttribute('aria-expanded', String(state.menuOpen));
   menuToggle.setAttribute('aria-label', state.menuOpen ? '메뉴 닫기' : '메뉴 열기');
@@ -226,24 +227,24 @@ function createStatus(message, modifier) {
   return box;
 }
 
-function createProjectCard(repo) {
-  const card = createElement('li', 'card project');
+// innerHTML에 넣는 외부 데이터는 태그로 해석되지 않게 바꾼다.
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
 
-  const title = createElement('h3');
-  const link = createElement('a', '', repo.name);
-  link.href = repo.html_url;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  title.append(link);
+const createProjectCard = (repo) => {
+  const { name, html_url: url, description, language, stargazers_count: stars, pushed_at: pushedAt } = repo;
 
-  const meta = createElement('div', 'project__meta');
-  if (repo.language) meta.append(createElement('span', '', repo.language));
-  meta.append(createElement('span', '', `★ ${repo.stargazers_count}`));
-  meta.append(createElement('span', '', `${new Date(repo.pushed_at).toLocaleDateString('ko-KR')} 업데이트`));
-
-  card.append(title, createElement('p', '', repo.description || '설명이 없습니다.'), meta);
-  return card;
-}
+  return `
+    <li class="card project">
+      <h3><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(name)}</a></h3>
+      <p>${escapeHtml(description || '설명이 없습니다.')}</p>
+      <div class="project__meta">
+        ${language ? `<span>${escapeHtml(language)}</span>` : ''}
+        <span>★ ${escapeHtml(stars)}</span>
+        <span>${new Date(pushedAt).toLocaleDateString('ko-KR')} 업데이트</span>
+      </div>
+    </li>`;
+};
 
 const projectRenderers = {
   loading() {
@@ -255,11 +256,11 @@ const projectRenderers = {
   },
   success({ items }) {
     const list = createElement('ul', 'projects');
-    list.append(...items.map(createProjectCard));
+    list.innerHTML = items.map(createProjectCard).join('');
     return list;
   },
   error({ errorMessage }) {
-    const box = createStatus(errorMessage, 'error');
+    const box = createStatus(`프로젝트를 불러올 수 없습니다. ${errorMessage}`, 'error');
     const retry = createElement('button', 'button', '다시 시도');
     retry.type = 'button';
     retry.addEventListener('click', loadProjects);
@@ -267,15 +268,15 @@ const projectRenderers = {
     return box;
   },
   empty() {
-    return createStatus('아직 공개된 프로젝트가 없습니다.');
+    return createStatus('표시할 프로젝트가 없습니다.');
   },
 };
 
 const projectAnnouncements = {
   loading: () => '프로젝트를 불러오는 중입니다.',
   success: ({ items }) => `프로젝트 ${items.length}개를 불러왔습니다.`,
-  error: ({ errorMessage }) => errorMessage,
-  empty: () => '아직 공개된 프로젝트가 없습니다.',
+  error: ({ errorMessage }) => `프로젝트를 불러올 수 없습니다. ${errorMessage}`,
+  empty: () => '표시할 프로젝트가 없습니다.',
 };
 
 function renderProjects() {
@@ -294,7 +295,7 @@ function getHttpErrorMessage(response) {
     || (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0');
   if (limited) return 'GitHub API 호출 제한(시간당 60회)을 초과했습니다. 잠시 후 다시 시도해 주세요.';
   if (response.status === 404) return 'GitHub 사용자를 찾을 수 없습니다.';
-  return `프로젝트를 불러오지 못했습니다. (HTTP ${response.status})`;
+  return `서버 응답 오류입니다. (HTTP ${response.status})`;
 }
 
 async function loadProjects() {
