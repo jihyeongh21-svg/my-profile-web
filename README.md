@@ -92,7 +92,7 @@ function renderTheme() {                                   // 3. 상태를 읽�
 1. `index.html`의 `head` 스크립트가 화면을 그리기 전에 테마를 정합니다. 저장한 값이 있으면 그 값을, 없으면 운영체제의 다크 모드 설정을 따릅니다. 늦게 정하면 색이 깜빡이기 때문입니다.
 2. `app.js`는 `<html data-theme>` 값을 읽어 `state.theme`에 넣고, `renderTheme()`으로 버튼 모양을 맞춥니다.
 3. 버튼을 누르면 `state.theme`을 뒤집고 `localStorage`에 저장한 뒤 다시 렌더링합니다. 저장이 막힌 환경에서도 전환은 동작합니다.
-4. `renderTheme()`은 `<html>`의 `data-theme` 속성을 바꾸고 `classList.toggle`로 `dark` 클래스도 함께 켜고 끕니다. CSS는 `:root[data-theme="dark"]`에서 색상 변수만 바꿉니다.
+4. `renderTheme()`은 `<html>`의 `data-theme` 속성을 바꾸고 `classList.toggle`로 `dark` 클래스도 함께 켜고 끕니다. CSS는 `:root.dark, :root[data-theme="dark"]`에서 색상 변수만 바꾸므로, `dark` 클래스만으로도 테마가 전환됩니다.
 
 ## 햄버거 메뉴, 스크롤, 맨 위로 버튼
 

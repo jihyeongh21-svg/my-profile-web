@@ -53,6 +53,7 @@ function renderTheme() {
 
 themeToggle.addEventListener('click', () => {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  // 화면 반영: renderTheme()이 <html>의 dark 클래스를 토글한다.
   try {
     localStorage.setItem('theme', state.theme);
   } catch (error) {

@@ -39,6 +39,8 @@
   color-scheme: light;
 }
 
+/* dark 클래스(classList.toggle) 또는 data-theme="dark"일 때 다크 모드 변수를 쓴다. */
+:root.dark,
 :root[data-theme="dark"] {
   --color-bg: #12141a;
   --color-bg-alt: #181b23;
