@@ -11,13 +11,18 @@ const HEADER_SCROLL_Y = 60;
 const TOP_BUTTON_SCROLL_Y = 300;
 const REVEAL_THRESHOLD = 0.2;
 const REQUEST_TIMEOUT_MS = 10000;
+const TYPING_DELAY_MS = 50;
+// Formspree에서 받은 주소(https://formspree.io/f/...)를 넣으면 실제로 전송한다. 비어 있으면 데모로 동작한다.
+const FORMSPREE_ENDPOINT = '';
 
 // ===== 상태 =====
 const state = {
   theme: document.documentElement.dataset.theme,
   menuOpen: false,
   projects: { status: 'loading', items: [], errorMessage: '' }, // loading | success | error | empty
-  form: { touched: {}, errors: {}, submitted: false },
+  filter: 'all', // 'all' 또는 언어 이름
+  typedLength: 0,
+  form: { touched: {}, errors: {}, result: 'idle' }, // idle | sending | success | error
 };
 
 // ===== DOM =====
@@ -33,6 +38,7 @@ const projectsView = $('#projects-view');
 const projectsAnnouncer = $('#projects-announcer');
 const form = $('#contact-form');
 const formSuccess = $('#form-success');
+const submitButton = $('#contact-form button[type="submit"]');
 
 // 태그, 클래스, 글자를 받아 요소를 만든다.
 function createElement(tag, className, text) {
@@ -145,6 +151,27 @@ function setupReveal() {
   document.querySelectorAll('.reveal').forEach((element) => observer.observe(element));
 }
 
+// ===== 타이핑 효과 =====
+const typing = $('#typing');
+const typingRest = $('#typing-rest');
+const typingText = typing.textContent;
+
+// 남은 글자를 투명하게 함께 두어, 타이핑 중에도 문단 높이가 변하지 않게 한다.
+function renderTyping() {
+  typing.textContent = typingText.slice(0, state.typedLength);
+  typingRest.textContent = typingText.slice(state.typedLength);
+}
+
+function startTyping() {
+  if (reducedMotion.matches) return; // 움직임 줄이기 설정이면 전체 문장을 그대로 둔다.
+  renderTyping();
+  const timer = setInterval(() => {
+    state.typedLength += 1;
+    renderTyping();
+    if (state.typedLength >= typingText.length) clearInterval(timer);
+  }, TYPING_DELAY_MS);
+}
+
 // ===== 6. 문의 폼 =====
 const validators = {
   name(value) {
@@ -177,16 +204,36 @@ function renderForm() {
     $(`#${name}-error`).textContent = error;
   });
 
-  formSuccess.textContent = state.form.submitted
-    ? '입력 내용을 확인했습니다. (데모 폼이라 실제로 전송되지는 않습니다.)'
-    : '';
+  const { result } = state.form;
+  const messages = {
+    idle: '',
+    sending: '보내는 중입니다…',
+    success: FORMSPREE_ENDPOINT
+      ? '메시지를 보냈습니다.'
+      : '입력 내용을 확인했습니다. (데모 폼이라 실제로 전송되지는 않습니다.)',
+    error: '전송하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  };
+  formSuccess.textContent = messages[result];
+  formSuccess.classList.toggle('form__success--error', result === 'error');
+  submitButton.disabled = result === 'sending';
+}
+
+async function sendForm() {
+  if (!FORMSPREE_ENDPOINT) return;
+  const response = await fetch(FORMSPREE_ENDPOINT, {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+    body: new FormData(form),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
 }
 
 // 입력 중에는 이미 검사한 필드만 다시 검사하고, 처음 검사는 포커스가 벗어날 때 한다.
 form.addEventListener('input', (event) => {
   const { name } = event.target;
   if (!validators[name]) return;
-  state.form.submitted = false;
+  if (state.form.result !== 'sending') state.form.result = 'idle';
   validateField(name);
   renderForm();
 });
@@ -199,8 +246,9 @@ form.addEventListener('focusout', (event) => {
   renderForm();
 });
 
-form.addEventListener('submit', (event) => {
+form.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (state.form.result === 'sending') return;
 
   fieldNames.forEach((name) => {
     state.form.touched[name] = true;
@@ -210,14 +258,23 @@ form.addEventListener('submit', (event) => {
   const firstInvalid = fieldNames.find((name) => state.form.errors[name]);
 
   if (firstInvalid) {
-    state.form.submitted = false;
+    state.form.result = 'idle';
     renderForm();
     form.elements[firstInvalid].focus();
     return;
   }
 
-  form.reset();
-  state.form = { touched: {}, errors: {}, submitted: true };
+  state.form.result = 'sending';
+  renderForm();
+
+  try {
+    await sendForm();
+    form.reset();
+    state.form = { touched: {}, errors: {}, result: 'success' };
+  } catch (error) {
+    console.error(error);
+    state.form.result = 'error'; // 입력한 내용은 남겨 둔다.
+  }
   renderForm();
 });
 
@@ -247,6 +304,21 @@ const createProjectCard = (repo) => {
     </li>`;
 };
 
+const getVisibleProjects = (items) => items
+  .filter(({ language }) => state.filter === 'all' || language === state.filter)
+  .slice(0, MAX_PROJECTS);
+
+function createFilterBar(items) {
+  const languages = [...new Set(items.map(({ language }) => language).filter(Boolean))];
+  const bar = createElement('div', 'filters');
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', '언어별 필터');
+  bar.innerHTML = ['all', ...languages].map((language) => `
+    <button class="filters__button" type="button" data-filter="${escapeHtml(language)}"
+      aria-pressed="${language === state.filter}">${language === 'all' ? '전체' : escapeHtml(language)}</button>`).join('');
+  return bar;
+}
+
 const projectRenderers = {
   loading() {
     const box = createStatus('프로젝트를 불러오는 중입니다…');
@@ -257,8 +329,11 @@ const projectRenderers = {
   },
   success({ items }) {
     const list = createElement('ul', 'projects');
-    list.innerHTML = items.map(createProjectCard).join('');
-    return list;
+    list.innerHTML = getVisibleProjects(items).map(createProjectCard).join('');
+
+    const view = document.createDocumentFragment();
+    view.append(createFilterBar(items), list);
+    return view;
   },
   error({ errorMessage }) {
     const box = createStatus(`프로젝트를 불러올 수 없습니다. ${errorMessage}`, 'error');
@@ -275,7 +350,7 @@ const projectRenderers = {
 
 const projectAnnouncements = {
   loading: () => '프로젝트를 불러오는 중입니다.',
-  success: ({ items }) => `프로젝트 ${items.length}개를 불러왔습니다.`,
+  success: ({ items }) => `프로젝트 ${getVisibleProjects(items).length}개를 표시합니다.`,
   error: ({ errorMessage }) => `프로젝트를 불러올 수 없습니다. ${errorMessage}`,
   empty: () => '표시할 프로젝트가 없습니다.',
 };
@@ -288,6 +363,7 @@ function renderProjects() {
 
 function setProjects(status, extra = {}) {
   state.projects = { status, items: [], errorMessage: '', ...extra };
+  state.filter = 'all';
   renderProjects();
 }
 
@@ -315,7 +391,7 @@ async function loadProjects() {
     }
 
     const repos = await response.json();
-    const items = repos.filter((repo) => !repo.fork).slice(0, MAX_PROJECTS);
+    const items = repos.filter((repo) => !repo.fork); // 언어 필터를 적용한 뒤에 6개로 자른다.
     setProjects(items.length ? 'success' : 'empty', { items });
   } catch (error) {
     console.error(error);
@@ -325,8 +401,19 @@ async function loadProjects() {
   }
 }
 
+// 버튼은 다시 그릴 때마다 새로 생기므로, 부모에서 한 번만 받는다(이벤트 위임).
+projectsView.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-filter]');
+  if (!button) return;
+  state.filter = button.dataset.filter;
+  renderProjects();
+  // 다시 그리면서 사라진 포커스를 선택한 버튼으로 돌려놓는다.
+  projectsView.querySelector('[aria-pressed="true"]').focus();
+});
+
 // ===== 초기 실행 =====
 renderTheme();
 renderScroll();
 setupReveal();
+startTyping();
 loadProjects();

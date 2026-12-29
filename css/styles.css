@@ -299,6 +299,22 @@ section { scroll-margin-top: var(--header-height); }
   font-size: var(--font-size-sm);
 }
 
+.filters { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-bottom: var(--space-md); }
+
+.filters__button {
+  padding: var(--space-xs) var(--space-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-weight: var(--font-weight-semibold);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.filters__button:hover { border-color: var(--color-primary); }
+.filters__button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+
+.typing__rest { visibility: hidden; }
+
 /* ===== 6. 문의 폼 ===== */
 .form { display: flex; flex-direction: column; gap: var(--space-md); }
 .form__field { display: flex; flex-direction: column; gap: 6px; }
@@ -317,6 +333,8 @@ section { scroll-margin-top: var(--header-height); }
 .form__field [aria-invalid="true"] { border-color: var(--color-error); }
 .form__error { min-height: 1.4em; color: var(--color-error); font-size: var(--font-size-sm); }
 .form__success { color: var(--color-success); font-weight: var(--font-weight-semibold); text-align: center; }
+.form__success--error { color: var(--color-error); }
+.button:disabled { opacity: 0.6; cursor: wait; }
 
 /* ===== 7. 푸터 / 스크롤 탑 ===== */
 .footer {
